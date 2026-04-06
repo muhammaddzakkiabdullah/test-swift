@@ -1,10 +1,3 @@
-//
-//  ContentView.swift
-//  productivityapp
-//
-//  Created by Muhammad Dzakki Abdullah on 31/03/26.
-//
-
 import SwiftUI
 import SwiftData
 
@@ -12,50 +5,81 @@ struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var items: [Item]
 
+    @State private var showAddTask = false
+    @State private var newTaskTitle = ""
+
     var body: some View {
-        NavigationSplitView {
-            List {
-                ForEach(items) { item in
-                    NavigationLink {
-                        Text("Item at \(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))")
+        NavigationStack {
+            ZStack {
+                Color(.systemGroupedBackground)
+                    .ignoresSafeArea()
+
+                ScrollView {
+                    VStack(spacing: 12) {
+                        ForEach(items) { item in
+                            TaskCardView(item: item)
+                        }
+                    }
+                    .padding()
+                }
+                VStack {
+                    Spacer()
+
+                    Button {
+                        showAddTask = true
                     } label: {
-                        Text(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))
-                    }
-                }
-                .onDelete(perform: deleteItems)
-            }
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    EditButton()
-                }
-                ToolbarItem {
-                    Button(action: addItem) {
-                        Label("Add Item", systemImage: "plus")
+                        Text("+ Tambah Task")
+                            .fontWeight(.bold)
+                            .frame(maxWidth: .infinity)
+                            .padding()
+                            .background(Color.blue)
+                            .foregroundColor(.white)
+                            .cornerRadius(12)
+                            .padding()
                     }
                 }
             }
-        } detail: {
-            Text("Select an item")
+            .navigationTitle("My Tasks")
+        }
+        .sheet(isPresented: $showAddTask) {
+            NavigationStack {
+                VStack {
+                    TextField("Masukkan task...", text: $newTaskTitle)
+                        .textFieldStyle(.roundedBorder)
+                        .padding()
+
+                    Spacer()
+                }
+                .navigationTitle("Tambah Task")
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Batal") {
+                            showAddTask = false
+                        }
+                    }
+
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Simpan") {
+                            addItem()
+                            showAddTask = false
+                        }
+                    }
+                }
+            }
         }
     }
 
     private func addItem() {
-        withAnimation {
-            let newItem = Item(timestamp: Date())
-            modelContext.insert(newItem)
-        }
-    }
+        guard !newTaskTitle.isEmpty else { return }
 
-    private func deleteItems(offsets: IndexSet) {
         withAnimation {
-            for index in offsets {
-                modelContext.delete(items[index])
-            }
+            let newItem = Item(title: newTaskTitle, timestamp: Date())
+            modelContext.insert(newItem)
+            newTaskTitle = ""
         }
     }
 }
 
 #Preview {
     ContentView()
-        .modelContainer(for: Item.self, inMemory: true)
 }
